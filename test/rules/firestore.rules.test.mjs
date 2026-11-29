@@ -36,6 +36,9 @@ await seed(async (db) => {
 
 const allow = (name, fn) => test(`allow: ${name}`, () => assertSucceeds(fn()));
 const deny = (name, fn) => test(`deny: ${name}`, () => assertFails(fn()));
+// LOCKED (2026-11-29): public create/update on responses and sessions is denied.
+// These cases are the former "allow" cases for valid public writes; they must now fail.
+const locked = (name, fn) => test(`deny (locked): ${name}`, () => assertFails(fn()));
 
 const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const newId = (n = 20) => Array.from({ length: n }, () => ALNUM[Math.floor(Math.random() * ALNUM.length)]).join("");
@@ -79,21 +82,21 @@ await seed(async (db) => {
 });
 
 // valid creates
-allow("response: anon create", createResponse(anon, response()));
-allow("response: signed-in create", createResponse(user, response()));
-allow("response: other with text", createResponse(anon, response({ activities: ["other"], activityOther: "보드게임" })));
-allow("response: 100-char other", createResponse(anon, response({ activities: ["other", "futsal"], activityOther: "가".repeat(100) })));
-allow("response: empty days", createResponse(anon, response({ days: [] })));
-allow("response: all 8 days", createResponse(anon, response({ days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "flexible"] })));
-allow("response: all 12 activities", createResponse(anon, response({ activities: ["union-worship", "small-group", "book-club", "vibe-coding", "futsal", "career-mentoring", "edu-volunteer", "champs-study", "happy-bridge", "perfume-workshop", "undecided", "other"], activityOther: "x" })));
-allow("response: 1000-char comment", createResponse(anon, response({ comment: "a".repeat(1000) })));
-allow("response: 30-char name", createResponse(anon, response({ name: "가".repeat(30) })));
-allow("response: 50-char department", createResponse(anon, response({ department: "a".repeat(50) })));
-allow("response: 2-digit studentId", createResponse(anon, response({ studentId: "00" })));
-allow("response: 10-digit phone", createResponse(anon, response({ phone: "0101234567" })));
-allow("response: expireAt 364.5d", createResponse(anon, response({ expireAt: Timestamp.fromMillis(Date.now() + 364.5 * DAY) })));
-allow("response: info-only + seeking", createResponse(anon, response({ participation: "info-only", seekingFaithCommunity: true })));
-allow("response: create with custom id", () => setDoc(doc(anon, "responses", "custom1"), response()));
+locked("response: anon create", createResponse(anon, response()));
+locked("response: signed-in create", createResponse(user, response()));
+locked("response: other with text", createResponse(anon, response({ activities: ["other"], activityOther: "보드게임" })));
+locked("response: 100-char other", createResponse(anon, response({ activities: ["other", "futsal"], activityOther: "가".repeat(100) })));
+locked("response: empty days", createResponse(anon, response({ days: [] })));
+locked("response: all 8 days", createResponse(anon, response({ days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "flexible"] })));
+locked("response: all 12 activities", createResponse(anon, response({ activities: ["union-worship", "small-group", "book-club", "vibe-coding", "futsal", "career-mentoring", "edu-volunteer", "champs-study", "happy-bridge", "perfume-workshop", "undecided", "other"], activityOther: "x" })));
+locked("response: 1000-char comment", createResponse(anon, response({ comment: "a".repeat(1000) })));
+locked("response: 30-char name", createResponse(anon, response({ name: "가".repeat(30) })));
+locked("response: 50-char department", createResponse(anon, response({ department: "a".repeat(50) })));
+locked("response: 2-digit studentId", createResponse(anon, response({ studentId: "00" })));
+locked("response: 10-digit phone", createResponse(anon, response({ phone: "0101234567" })));
+locked("response: expireAt 364.5d", createResponse(anon, response({ expireAt: Timestamp.fromMillis(Date.now() + 364.5 * DAY) })));
+locked("response: info-only + seeking", createResponse(anon, response({ participation: "info-only", seekingFaithCommunity: true })));
+locked("response: create with custom id", () => setDoc(doc(anon, "responses", "custom1"), response()));
 
 // key set, types, values
 deny("response: missing field", createResponse(anon, response({ comment: undefined })));
@@ -134,9 +137,9 @@ deny("response: phone with dashes", createResponse(anon, response({ phone: "010-
 deny("response: phone 02 prefix", createResponse(anon, response({ phone: "02012345678" })));
 deny("response: phone trailing newline", createResponse(anon, response({ phone: "01012345678\n" })));
 // consent is optional (no consent screen); if present it must be true
-allow("response: with consent true", createResponse(anon, response({ consent: true })));
-allow("response: without consent", createResponse(anon, response({ consent: undefined })));
-allow("response: without consent, other with text", createResponse(anon, response({ consent: undefined, activities: ["other"], activityOther: "보드게임" })));
+locked("response: with consent true", createResponse(anon, response({ consent: true })));
+locked("response: without consent", createResponse(anon, response({ consent: undefined })));
+locked("response: without consent, other with text", createResponse(anon, response({ consent: undefined, activities: ["other"], activityOther: "보드게임" })));
 deny("response: consent false", createResponse(anon, response({ consent: false })));
 deny("response: consent string", createResponse(anon, response({ consent: "true" })));
 deny("response: consent null", createResponse(anon, response({ consent: null })));
@@ -147,10 +150,10 @@ deny("response: without consent, bad studentId", createResponse(anon, response({
 deny("response: without consent, client createdAt", createResponse(anon, response({ consent: undefined, createdAt: Timestamp.now() })));
 
 // gender is optional (older clients omit it); if present it must be 'male' or 'female'
-allow("response: gender male", createResponse(anon, response({ gender: "male" })));
-allow("response: gender female", createResponse(anon, response({ gender: "female" })));
-allow("response: without gender", createResponse(anon, response({ gender: undefined })));
-allow("response: gender female, without consent (new client)", createResponse(anon, response({ gender: "female", consent: undefined })));
+locked("response: gender male", createResponse(anon, response({ gender: "male" })));
+locked("response: gender female", createResponse(anon, response({ gender: "female" })));
+locked("response: without gender", createResponse(anon, response({ gender: undefined })));
+locked("response: gender female, without consent (new client)", createResponse(anon, response({ gender: "female", consent: undefined })));
 deny("response: gender 'M'", createResponse(anon, response({ gender: "M" })));
 deny("response: gender empty string", createResponse(anon, response({ gender: "" })));
 deny("response: gender 'other'", createResponse(anon, response({ gender: "other" })));
@@ -292,16 +295,16 @@ const rawUpdate = (changes, { stamp = true } = {}) => async () => {
 };
 
 // --- create: valid
-allow("session: create (web-dev pattern, full zero maps)", createSession(anon));
-allow("session: create by signed-in user", createSession(user));
-allow("session: create with empty maps (key subset)", createSession(anon, { infoOpens: {}, infoSelects: {}, instagramClicks: {} }));
-allow("session: create with partial map keys", createSession(anon, { infoOpens: { futsal: 0 }, instagramClicks: { done: 0 } }));
-allow("session: create mid-flow (returning visitor on s10)", createSession(anon, { lastScreen: "s10", maxSurveyStep: 11 }));
-allow("session: create on lesson screen l11", createSession(anon, { lastScreen: "l11", maxLessonStep: 11 }));
-allow("session: create on s3_1", createSession(anon, { lastScreen: "s3_1", maxSurveyStep: 4 }));
-allow("session: create carrying progress (update->create fallback)", createSession(anon, {}, newId(), progressed()));
-allow("session: create expireAt 364.5d", createSession(anon, { expireAt: Timestamp.fromMillis(Date.now() + 364.5 * DAY) }));
-allow("session: create with Firestore auto-id", () => setDoc(doc(collection(anon, "sessions")), createPayload()));
+locked("session: create (web-dev pattern, full zero maps)", createSession(anon));
+locked("session: create by signed-in user", createSession(user));
+locked("session: create with empty maps (key subset)", createSession(anon, { infoOpens: {}, infoSelects: {}, instagramClicks: {} }));
+locked("session: create with partial map keys", createSession(anon, { infoOpens: { futsal: 0 }, instagramClicks: { done: 0 } }));
+locked("session: create mid-flow (returning visitor on s10)", createSession(anon, { lastScreen: "s10", maxSurveyStep: 11 }));
+locked("session: create on lesson screen l11", createSession(anon, { lastScreen: "l11", maxLessonStep: 11 }));
+locked("session: create on s3_1", createSession(anon, { lastScreen: "s3_1", maxSurveyStep: 4 }));
+locked("session: create carrying progress (update->create fallback)", createSession(anon, {}, newId(), progressed()));
+locked("session: create expireAt 364.5d", createSession(anon, { expireAt: Timestamp.fromMillis(Date.now() + 364.5 * DAY) }));
+locked("session: create with Firestore auto-id", () => setDoc(doc(collection(anon, "sessions")), createPayload()));
 
 // --- create: doc id
 deny("session: id 19 chars", createSession(anon, {}, newId(19)));
@@ -346,7 +349,7 @@ deny("session: second create on an existing doc (client then merge-updates)", as
   const id = await seedSession();
   return setDoc(doc(anon, "sessions", id), createPayload(progressed()));
 });
-allow("session: create then merge-update (full lifecycle)", async () => {
+locked("session: create then merge-update (full lifecycle)", async () => {
   const id = newId();
   const s = freshState();
   await setDoc(doc(anon, "sessions", id), createPayload(s));
@@ -363,15 +366,15 @@ allow("session: create then merge-update (full lifecycle)", async () => {
 });
 
 // --- update: valid (merge pattern, absolute values)
-allow("session: merge-update advances screen and steps", step((s) => ({ ...s, lastScreen: "s7", maxSurveyStep: 8, maxLessonStep: 4 })));
-allow("session: merge-update lastScreen backwards (Back button)", step((s) => ({ ...s, lastScreen: "s2" })));
-allow("session: merge-update with no changes", step((s) => s));
-allow("session: merge-update counters", step((s) => ({ ...s, lessonRestarts: 3, submitAttempts: 3, submitFailures: 2 })));
-allow("session: merge-update map values", step((s) => ({ ...s, infoOpens: activityMap({ futsal: 4, "book-club": 1, "vibe-coding": 1 }), infoSelects: activityMap({ futsal: 2, "happy-bridge": 1 }), instagramClicks: igMap({ done: 2, lessonEnd: 1 }) })));
-allow("session: merge-update counters to cap 500", step((s) => ({ ...s, lessonRestarts: 500, submitAttempts: 500, submitFailures: 500, infoOpens: activityMap({ futsal: 500, "book-club": 500 }), instagramClicks: igMap({ done: 500, lessonEnd: 500 }) })));
-allow("session: merge-update max steps to 11", step((s) => ({ ...s, maxSurveyStep: 11, maxLessonStep: 11 })));
-allow("session: merge-update by signed-in user", step((s) => ({ ...s, lastScreen: "s6" }), { db: user }));
-allow("session: merge-update resending unchanged startedAt/expireAt", async () => {
+locked("session: merge-update advances screen and steps", step((s) => ({ ...s, lastScreen: "s7", maxSurveyStep: 8, maxLessonStep: 4 })));
+locked("session: merge-update lastScreen backwards (Back button)", step((s) => ({ ...s, lastScreen: "s2" })));
+locked("session: merge-update with no changes", step((s) => s));
+locked("session: merge-update counters", step((s) => ({ ...s, lessonRestarts: 3, submitAttempts: 3, submitFailures: 2 })));
+locked("session: merge-update map values", step((s) => ({ ...s, infoOpens: activityMap({ futsal: 4, "book-club": 1, "vibe-coding": 1 }), infoSelects: activityMap({ futsal: 2, "happy-bridge": 1 }), instagramClicks: igMap({ done: 2, lessonEnd: 1 }) })));
+locked("session: merge-update counters to cap 500", step((s) => ({ ...s, lessonRestarts: 500, submitAttempts: 500, submitFailures: 500, infoOpens: activityMap({ futsal: 500, "book-club": 500 }), instagramClicks: igMap({ done: 500, lessonEnd: 500 }) })));
+locked("session: merge-update max steps to 11", step((s) => ({ ...s, maxSurveyStep: 11, maxLessonStep: 11 })));
+locked("session: merge-update by signed-in user", step((s) => ({ ...s, lastScreen: "s6" }), { db: user }));
+locked("session: merge-update resending unchanged startedAt/expireAt", async () => {
   const data = progressedDoc();
   const id = await seedSession(data);
   return mergeUpdate(anon, id, progressed(), { startedAt: data.startedAt, expireAt: data.expireAt });
@@ -381,10 +384,10 @@ allow("session: merge-update resending unchanged startedAt/expireAt", async () =
 // 12 of them when every other field changes too. The app writes after each
 // interaction, so real updates change 1-3 values.
 const allIds = (v) => activityMap(Object.fromEntries(ACTIVITY_IDS.map((k) => [k, v])));
-allow("session: heavy update, all 20 activity-map entries change", step((s) => ({
+locked("session: heavy update, all 20 activity-map entries change", step((s) => ({
   ...s, infoOpens: allIds(500), infoSelects: allIds(500),
 })));
-allow("session: heavy update, every field + all 10 infoOpens entries change", async () => {
+locked("session: heavy update, every field + all 10 infoOpens entries change", async () => {
   const id = newId();
   await setDoc(doc(anon, "sessions", id), createPayload());
   return mergeUpdate(anon, id, {
@@ -393,7 +396,7 @@ allow("session: heavy update, every field + all 10 infoOpens entries change", as
     infoOpens: allIds(500), infoSelects: activityMap(), instagramClicks: igMap({ done: 500, lessonEnd: 500 }),
   });
 });
-allow("session: worst case, create with every value at cap", createSession(anon, {
+locked("session: worst case, create with every value at cap", createSession(anon, {
   lastScreen: "l11", maxSurveyStep: 11, maxLessonStep: 11, lessonCompleted: true, submitted: true,
   lessonRestarts: 500, submitAttempts: 500, submitFailures: 500,
   infoOpens: allIds(500), infoSelects: allIds(500), instagramClicks: igMap({ done: 500, lessonEnd: 500 }),
@@ -403,7 +406,7 @@ deny("session: worst case with one infoSelects value decreasing", step((s) => ({
   infoOpens: allIds(500), infoSelects: { ...allIds(500), futsal: 1 }, instagramClicks: igMap({ done: 500, lessonEnd: 500 }),
 })));
 deny("session: map gains a key outside the 10 ids on update",step((s) => ({ ...s, infoOpens: { ...allIds(1), futsal: 3, "book-club": 1, undecided: 1 } })));
-allow("session: updateDoc with increment() also works",rawUpdate({ submitAttempts: increment(1), "infoOpens.futsal": increment(1) }));
+locked("session: updateDoc with increment() also works",rawUpdate({ submitAttempts: increment(1), "infoOpens.futsal": increment(1) }));
 
 // --- update: monotonic violations
 deny("session: maxSurveyStep decreases", step((s) => ({ ...s, maxSurveyStep: 5 })));
@@ -477,6 +480,10 @@ deny("session: user delete expired", () => deleteDoc(doc(user, "sessions", "Expi
 deny("session: unverified admin delete expired", () => deleteDoc(doc(adminUnverified, "sessions", "ExpiredSessionAAAAA1")));
 deny("session: admin delete not expired", () => deleteDoc(doc(admin, "sessions", "SeedSessionAAAAAAAAA")));
 allow("session: admin delete expired", () => deleteDoc(doc(admin, "sessions", "ExpiredSessionAAAAA1")));
+// LOCKED: admins are not exempt from the write lock either (only read + expired delete remain).
+locked("response: admin create", createResponse(admin, response()));
+locked("session: admin create", createSession(admin));
+locked("session: admin merge-update", step((s) => ({ ...s, lastScreen: "s7" }), { db: admin }));
 allow("session: admin batch delete expired", async () => {
   const b = writeBatch(admin);
   b.delete(doc(admin, "sessions", "ExpiredSessionAAAAA2"));

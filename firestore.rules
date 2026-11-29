@@ -1,7 +1,13 @@
 rules_version = '2';
 
 // CHAMPUS Halloween booth: sign-up survey responses (personal data).
-// - Anyone may create a strictly validated response; nobody may update it.
+//
+// LOCKED since 2026-11-29: the project is finished. No public create/update on
+// responses or sessions; admins can still read and delete expired docs. The
+// validators below are kept unchanged so unlocking is a small, reviewable diff.
+// To unlock, redeploy the pre-lockdown rules (see docs/firebase.md).
+//
+// - (before lockdown) Anyone may create a strictly validated response; nobody may update it.
 // - Only allowlisted admins (admins/{email}) may read responses.
 // - Documents carry expireAt (~1 year). Admins may delete a response only once it
 //   has expired (the admin page purges expired docs); no TTL policy (no billing).
@@ -84,7 +90,8 @@ service cloud.firestore {
     }
 
     match /responses/{responseId} {
-      allow create: if validResponse(request.resource.data);
+      // LOCKED: was `allow create: if validResponse(request.resource.data);`
+      allow create: if false;
       allow read: if isAdmin();          // get + list
       allow update: if false;
       allow delete: if isAdmin() && isExpired();
@@ -243,10 +250,10 @@ service cloud.firestore {
     }
 
     match /sessions/{sid} {
-      allow create: if sid.matches('^[A-Za-z0-9]{20}$')
-        && validSessionCreate(request.resource.data);
-      allow update: if sid.matches('^[A-Za-z0-9]{20}$')
-        && validSessionUpdate(request.resource.data, resource.data);
+      // LOCKED: was `allow create: if sid.matches('^[A-Za-z0-9]{20}$') && validSessionCreate(request.resource.data);`
+      // and `allow update: if sid.matches('^[A-Za-z0-9]{20}$') && validSessionUpdate(request.resource.data, resource.data);`
+      allow create: if false;
+      allow update: if false;
       allow read: if isAdmin();          // get + list
       allow delete: if isAdmin() && isExpired();
     }
