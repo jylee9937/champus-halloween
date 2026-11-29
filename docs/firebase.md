@@ -1,7 +1,34 @@
 # Firebase setup and operations
 
 Survey responses hold **personal data** (name, department, student ID, phone).
-Clients can create responses but can't read them. Only allowlisted admins can read them.
+Clients can't read responses. Only allowlisted admins can read them.
+
+## Status: locked (since 2026-11-29)
+
+The booth project is finished, and the Firestore rules on `champus-booth` are **locked**. All data is kept; nothing was deleted.
+
+- **Denied:** public `create` on `responses`, and public `create`/`update` on `sessions`. This covers every client, admins included.
+- **Still allowed:** admin `read` (get/list) on both collections, and the expired-only admin `delete` (`expireAt < request.time`). The data stays viewable and deletable from the Firebase console, or from the admin page if the site is unpaused.
+- **At lock time:** 46 responses and 84 sessions.
+- **Rules file:** the validators for creates and updates are still in `firestore.rules`, unused. The compiler warns about them ("Unused function"), and that is expected.
+
+**To unlock,** redeploy the pre-lockdown rules. Those are `firestore.rules` as of `fae2d04`, the `main` commit just before the lockdown, last changed in `36ee36a`. Revert the lockdown PR (rules and tests), run the rules suite, then deploy:
+
+```sh
+git revert <lockdown merge commit>      # or: git checkout fae2d04 -- firestore.rules test/rules
+(cd test/rules && npm install && npm test)
+npx -y firebase-tools@latest deploy --only firestore:rules --project champus-booth
+```
+
+### Deletion deadline for responses: 2027-10-30
+
+Respondents who saw the earlier privacy notice were told **"수집 후 1년 (이후 삭제)"**.
+
+- The earliest responses are from 2026-10-30, so **all responses must be deleted by 2027-10-30**. All 46 were created on 2026-10-30, between 14:15 and 20:33 KST.
+- Each response's `expireAt` is `createdAt` + 365 days, which puts every one on 2027-10-30 (14:15–20:33 KST).
+- Nothing runs automatically: there is no TTL and the site is locked. Someone has to delete the data.
+- Simplest: on or before 2027-10-30, an Owner deletes the `responses` collection in the Firebase console (Firestore > `responses` > delete collection). The console bypasses the rules, so this works even before `expireAt`.
+- Delete `sessions` at the same time. It holds no personal data, but it has no use once the responses are gone.
 
 ## Resources
 
@@ -100,6 +127,8 @@ Expired responses are purged by the admin page instead. When it opens, it querie
 
 Deletion therefore happens the next time an admin opens the page after expiry. If nobody opens it for a long time, an admin can also delete expired documents in the Firebase console.
 
+Since the lockdown, nobody is expected to open the admin page, so use the console deletion described under "Deletion deadline" above.
+
 ## Deploy
 
 ```sh
@@ -122,7 +151,7 @@ npm install
 npm test
 ```
 
-`test/rules/firestore.rules.test.mjs` holds 238 allow/deny cases covering:
+`test/rules/firestore.rules.test.mjs` holds 241 allow/deny cases. Since the lockdown, its former "allow" cases for valid public writes run as `deny (locked)`. It covers:
 
 - responses: creates, reads, update, delete and the expired-only purge
 - sessions: the web app's create and merge-update pattern, every monotonic violation, keys and types, caps, heavy updates, admin-only reads and the expired-only delete
